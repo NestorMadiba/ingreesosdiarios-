@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía Make — Agente Turnos</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --card: #ffffff;
+    --border: #e2e0d8;
+    --make: #6d3be4;
+    --make-light: #f0ecff;
+    --green: #00875a;
+    --green-light: #e3fcef;
+    --text: #1a1a2e;
+    --dim: #6b6b80;
+    --code-bg: #1e1e2e;
+    --code-text: #cdd6f4;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--bg); font-family: 'Inter', sans-serif; color: var(--text); }
+
+  .hero {
+    background: linear-gradient(135deg, #6d3be4 0%, #a855f7 100%);
+    padding: 48px 24px 40px;
+    text-align: center;
+    color: white;
+  }
+  .hero h1 { font-family:'Syne',sans-serif; font-size:28px; font-weight:800; margin-bottom:8px; }
+  .hero p  { font-size:14px; opacity:.85; max-width:480px; margin:0 auto; }
+  .hero .flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 99px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .arrow { font-size: 18px; opacity: .6; }
+
+  .container { max-width: 760px; margin: 0 auto; padding: 32px 16px 60px; }
+
+  .step-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: box-shadow .2s;
+  }
+  .step-card:hover { box-shadow: 0 4px 24px rgba(109,59,228,.08); }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 22px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .step-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--make);
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-title { font-weight: 700; font-size: 15px; flex: 1; }
+  .step-badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-weight: 600;
+  }
+  .badge-make  { background: var(--make-light); color: var(--make); }
+  .badge-sheet { background: #e6f4ea; color: #1a7340; }
+  .badge-app   { background: #fff3e0; color: #e65c00; }
+  .chevron { transition: transform .3s; font-size: 18px; color: var(--dim); }
+  .step-card.open .chevron { transform: rotate(90deg); }
+
+  .step-body { display: none; padding: 0 22px 22px; border-top: 1px solid var(--border); }
+  .step-card.open .step-body { display: block; }
+
+  .step-body p { font-size: 14px; line-height: 1.7; color: var(--dim); margin-bottom: 12px; margin-top: 14px; }
+  .step-body strong { color: var(--text); }
+
+  ol.guide { padding-left: 20px; margin-top: 14px; }
+  ol.guide li { font-size: 14px; line-height: 1.8; color: var(--dim); margin-bottom: 6px; }
+  ol.guide li strong { color: var(--text); }
+
+  .code-block {
+    background: var(--code-bg);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin: 14px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--code-text);
+    overflow-x: auto;
+    line-height: 1.8;
+  }
+  .code-block .key   { color: #89b4fa; }
+  .code-block .val   { color: #a6e3a1; }
+  .code-block .cmt   { color: #6c7086; }
+  .code-block .type  { color: #f38ba8; }
+
+  .mapping-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 14px;
+    font-size: 13px;
+  }
+  .mapping-table th {
+    background: var(--make-light);
+    color: var(--make);
+    font-weight: 700;
+    padding: 8px 12px;
+    text-align: left;
+    border: 1px solid #ddd6fe;
+  }
+  .mapping-table td {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .mapping-table tr:nth-child(even) td { background: #faf9ff; }
+  .mapping-table .tag {
+    display: inline-block;
+    background: var(--code-bg);
+    color: #89dceb;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .mapping-table .sheet-col {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .tip {
+    background: var(--green-light);
+    border-left: 3px solid var(--green);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--green);
+    margin-top: 14px;
+    line-height: 1.6;
+  }
+  .warn {
+    background: #fff8e1;
+    border-left: 3px solid #f59e0b;
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #92400e;
+    margin-top: 14px;
+    line-height: 1.6;
+  }
+
+  .img-placeholder {
+    background: linear-gradient(135deg, #f0ecff, #e6f4ea);
+    border: 2px dashed #c4b5fd;
+    border-radius: 10px;
+    padding: 28px;
+    text-align: center;
+    color: var(--make);
+    font-size: 13px;
+    margin-top: 14px;
+    line-height: 2;
+  }
+
+  .final-box {
+    background: linear-gradient(135deg, #6d3be4, #a855f7);
+    border-radius: 16px;
+    padding: 28px 24px;
+    color: white;
+    text-align: center;
+    margin-top: 32px;
+  }
+  .final-box h2 { font-family:'Syne',sans-serif; font-size:20px; margin-bottom:10px; }
+  .final-box p  { font-size:13px; opacity:.85; line-height:1.7; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Configurar Make → Google Sheets</h1>
+  <p>Guía paso a paso para conectar tu app de turnos con Google Sheets usando Make (gratuito)</p>
+  <div class="flow">
+    <span class="pill">📱 App Vercel</span>
+    <span class="arrow">→</span>
+    <span class="pill">⚡ Webhook Make</span>
+    <span class="arrow">→</span>
+    <span class="pill">🔀 Router (Ing/Gas)</span>
+    <span class="arrow">→</span>
+    <span class="pill">📊 Google Sheets</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- PASO 1 -->
+  <div class="step-card open">
+    <div class="step-header" onclick="toggle(this)">
+      <div class="step-num">1</div>
+      <div class="step-title">Preparar Google Sheets</div>
+      <span class="step-badge badge-sheet">Google Sheets</span>
+      <span class="chevron">›</span>
+    </div>
+    <div class="step-body">
+      <p>Importá la planilla que te generamos y configurala en tu Drive.</p>
+      <ol class="guide">
+        <li>Abrí <strong>drive.google.com</strong> → botón <strong>"+ Nuevo"</strong> → <strong>"Subir archivo"</strong></li>
+        <li>Subí el archivo <strong>planilla_make.xlsx</strong> que descargaste</li>
+        <li>Una vez subido, hacé doble clic → se abre en Google Sheets</li>
+        <li>Verificá que tenga 3 pestañas: <strong>INGRESOS</strong>, <strong>GASTOS</strong> y <strong>RESUMEN</strong></li>
+        <li>Copiá la URL de la planilla (la vas a necesitar en Make)</li>
+      </ol>
+      <div class="tip">✅ La hoja RESUMEN ya tiene todas las fórmulas: se actualiza sola cada vez que llega un dato nuevo.</div>
+    </div>
+  </div>
+
+  <!-- PASO 2 -->
+  <div class="step-card">
+    <div class="step-header" onclick="toggle(this)">
+      <div class="step-num">2</div>
+      <div class="step-title">Crear el escenario en Make</div>
+      <span class="step-badge badge-make">Make</span>
+      <span class="chevron">›</span>
+    </div>
+    <div class="step-body">
+      <ol class="guide">
+        <li>Entrá a <strong>make.com</strong> → tu cuenta → <strong>"Create a new scenario"</strong></li>
+        <li>Hacé clic en el círculo <strong>"+"</strong> del centro</li>
+        <li>Buscá y elegí el módulo: <strong>Webhooks → Custom Webhook</strong></li>
+        <li>Hacé clic en <strong>"Add"</strong> → ponele el nombre <strong>"Turnos App"</strong></li>
+        <li>Hacé clic en <strong>"Copy address to clipboard"</strong> — esta es tu URL de webhook</li>
+        <li>Dejá Make abierto y continuá con el paso 3</li>
+      </ol>
+      <div class="warn">⚠️ Todavía NO cerrés el diálogo de Make — necesitás enviarte un dato de prueba antes de continuar.</div>
+    </div>
+  </div>
+
+  <!-- PASO 3 -->
+  <div class="step-card">
+    <div class="step-header" onclick="toggle(this)">
+      <div class="step-num">3</div>
+      <div class="step-title">Pegar la URL en la app y hacer prueba</div>
+      <span class="step-badge badge-app">App</span>
+      <span class="chevron">›</span>
+    </div>
+    <div class="step-body">
+      <ol class="guide">
+        <li>Abrí tu app en Vercel en el celular o en el navegador</li>
+        <li>Tocá el engranaje <strong>⚙️ "Configurar Webhook"</strong></li>
+        <li>Pegá la URL que copiaste de Make</li>
+        <li>Cargá un registro de prueba: <strong>Ingreso, Mañana, Efectivo $1000</strong></li>
+        <li>Tocá <strong>"+ GUARDAR INGRESO"</strong></li>
+        <li>Volvé a Make → el diálogo debería mostrar <strong>"Determined"</strong> con los datos recibidos</li>
+      </ol>
+      <p>El JSON que Make recibe tiene esta estructura:</p>
+      <div class="code-block">
+{<br>
+&nbsp;&nbsp;<span class="key">"fecha"</span>:         <span class="val">"07/03/2026"</span>,<br>
+&nbsp;&nbsp;<span class="key">"hora"</span>:          <span class="val">"09:45"</span>,<br>
+&nbsp;&nbsp;<span class="key">"dia"</span>:           <span class="val">"lunes"</span>,<br>
+&nbsp;&nbsp;<span class="key">"turno"</span>:         <span class="val">"Mañana"</span>,<br>
+&nbsp;&nbsp;<span class="key">"efectivo"</span>:      <span class="val">200000</span>,<br>
+&nbsp;&nbsp;<span class="key">"transferencia"</span>: <span class="val">45000</span>,<br>
+&nbsp;&nbsp;<span class="key">"total"</span>:         <span class="val">245000</span>,<br>
+&nbsp;&nbsp;<span class="key">"descripcion"</span>:   <span class="val">"insumos"</span>,<br>
+&nbsp;&nbsp;<span class="key">"tipo"</span>:          <span class="val">"ingreso"</span>  <span class="cmt">← o "gasto"</span><br>
+}
+      </div>
+      <div class="tip">✅ Si ves los datos en Make con "Determined" podés continuar al paso 4.</div>
+    </div>
+  </div>
+
+  <!-- PASO 4 -->
+  <div class="step-card">
+    <div class="step-header" onclick="toggle(this)">
+      <div class="step-num">4</div>
+      <div class="step-title">Agregar el Router (separa Ingresos de Gastos)</div>
+      <span class="step-badge badge-make">Make</span>
+      <span class="chevron">›</span>
+    </div>
+    <div class="step-body">
+      <p>El Router mira el campo <strong>tipo</strong> del JSON y manda el dato a la hoja correcta.</p>
+      <ol class="guide">
+        <li>En el escenario de Make, hacé clic en el <strong>"+"</strong> que sale del módulo Webhook</li>
+        <li>Buscá y elegí <strong>Flow Control → Router</strong></li>
+        <li>El Router va a crear <strong>2 rutas</strong> (dos ramas)</li>
+        <li><strong>Ruta 1 — INGRESOS:</strong> hacé clic en la llave inglesa 🔧 de la ruta → <strong>"Set up a filter"</strong>
+          <ul style="margin-top:6px;margin-left:18px;font-size:13px;color:var(--dim)">
+            <li>Label: <code>Es Ingreso</code></li>
+            <li>Condition: <code>tipo</code> → <strong>Equal to</strong> → <code>ingreso</code></li>
+          </ul>
+        </li>
+        <li><strong>Ruta 2 — GASTOS:</strong> igual pero con <code>gasto</code></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- PASO 5 -->
+  <div class="step-card">
+    <div class="step-header" onclick="toggle(this)">
+      <div class="step-num">5</div>
+      <div class="step-title">Conectar Ruta 1 → hoja INGRESOS</div>
+      <span class="step-badge badge-sheet">Google Sheets</span>
+      <span class="chevron">›</span>
+    </div>
+    <div class="step-body">
+      <ol class="guide">
+        <li>En la <strong>Ruta 1</strong> del Router, tocá <strong>"+"</strong> → buscá <strong>Google Sheets → Add a Row</strong></li>
+        <li>Conectá tu cuenta Google → autorizá el acceso</li>
+        <li>En <strong>Spreadsheet</strong>: buscá y elegí tu planilla <strong>planilla_make</strong></li>
+        <li>En <strong>Sheet</strong>: elegí <strong>INGRESOS</strong></li>
+        <li>Mapeá cada columna así:</li>
+      </ol>
+      <table class="mapping-table">
+        <thead><tr><th>Columna en Sheets</th><th>Valor de Make (dato del JSON)</th></tr></thead>
+        <tbody>
+          <tr><td class="sheet-col">A — FECHA</td><td><span class="tag">{{fecha}}</span></td></tr>
+          <tr><td class="sheet-col">B — HORA</td><td><span class="tag">{{hora}}</span></td></tr>
+          <tr><td class="sheet-col">C — DÍA</td><td><span class="tag">{{dia}}</span></td></tr>
+          <tr><td class="sheet-col">D — TURNO</td><td><span class="tag">{{turno}}</span></td></tr>
+          <tr><td class="sheet-col">E — EFECTIVO</td><td><span class="tag">{{efectivo}}</span></td></tr>
+          <tr><td class="sheet-col">F — TRANSFERENCIA</td><td><span class="tag">{{transferencia}}</span></td></tr>
+          <tr><td class="sheet-col">G — TOTAL</td><td><span class="tag">{{total}}</span></td></tr>
+          <tr><td class="sheet-col">H — DESCRIPCIÓN</td><td><span class="tag">{{descripcion}}</span></td></tr>
+        </tbody>
+      </table>
+      <div class="tip">✅ Para mapear: hacé clic en cada campo vacío → en el panel derecho aparece la lista de variables del webhook → seleccionás la que corresponde.</div>
+    </div>
+  </div>
+
+  <!-- PASO 6 -->
+  <div class="step-card">
+    <div class="step-header" onclick="toggle(this)">
+      <div class="step-num">6</div>
+      <div class="step-title">Conectar Ruta 2 → hoja GASTOS</div>
+      <span class="step-badge badge-sheet">Google Sheets</span>
+      <span class="chevron">›</span>
+    </div>
+    <div class="step-body">
+      <p>Exactamente igual que el paso 5, pero en la <strong>Ruta 2</strong> y eligiendo la hoja <strong>GASTOS</strong>. El mapeo de columnas es idéntico.</p>
+      <div class="tip">✅ Podés copiar el módulo del paso 5: clic derecho sobre él → "Copy" → pegarlo en la Ruta 2 y solo cambiar la hoja destino.</div>
+    </div>
+  </div>
+
+  <!-- PASO 7 -->
+  <div class="step-card">
+    <div class="step-header" onclick="toggle(this)">
+      <div class="step-num">7</div>
+      <div class="step-title">Activar y probar el escenario completo</div>
+      <span class="step-badge badge-make">Make</span>
+      <span class="chevron">›</span>
+    </div>
+    <div class="step-body">
+      <ol class="guide">
+        <li>En Make, arriba a la izquierda, pasá el toggle de <strong>OFF → ON</strong> (el escenario queda activo 24/7)</li>
+        <li>Hacé clic en <strong>"Run once"</strong> para probar</li>
+        <li>Desde la app, guardá un ingreso y un gasto de prueba</li>
+        <li>En Make vas a ver los círculos de cada módulo con un número verde (cantidad de datos procesados)</li>
+        <li>Abrí Google Sheets → verificá que aparecieron las filas en las hojas correctas</li>
+        <li>Chequeá la pestaña <strong>RESUMEN</strong> — debería mostrar los totales actualizados</li>
+      </ol>
+      <div class="tip">✅ ¡Listo! A partir de ahora cada vez que guardás en la app, aparece automáticamente en Google Sheets en segundos.</div>
+      <div class="warn">⚠️ El plan gratuito de Make permite 1.000 operaciones/mes. Cada registro usa 2 operaciones (webhook + sheets). Con uso diario normal sobra ampliamente.</div>
+    </div>
+  </div>
+
+  <div class="final-box">
+    <h2>🎉 Sistema completo funcionando</h2>
+    <p>
+      <strong>App (voz o manual)</strong> → <strong>Make</strong> → <strong>Google Sheets</strong><br><br>
+      La pestaña RESUMEN totaliza automáticamente por turno, por forma de pago y te da el balance.<br>
+      Podés compartir la planilla con quien quieras para que vean los datos en tiempo real.
+    </p>
+  </div>
+
+</div>
+
+<script>
+function toggle(header) {
+  const card = header.closest('.step-card');
+  card.classList.toggle('open');
+}
+</script>
+</body>
+</html>
